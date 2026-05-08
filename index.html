@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinStat — 기업 재무정보 조회</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <circle cx="11" cy="11" r="10" stroke="var(--accent)" stroke-width="1.5"/>
+            <path d="M6 14 L9 10 L12 12 L16 7" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="logo-text">FinStat</span>
+      </div>
+      <nav class="nav">
+        <a href="#search-section" class="nav-link active">재무조회</a>
+        <a href="#about-section" class="nav-link">배경</a>
+        <a href="https://www.data.go.kr" target="_blank" class="nav-btn">저장</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 히어로 -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+      <div class="hero-badge">재무 현황</div>
+      <h1 class="hero-title">
+        지금 이 기업의<br />
+        <em>재무</em>는 어떤가요?
+      </h1>
+
+      <!-- 검색 바 (히어로에 통합) -->
+      <div class="hero-search-wrap">
+        <div class="hero-search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none">
+            <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="text"
+            id="crnoHero"
+            class="hero-input"
+            placeholder="법인등록번호 13자리 입력"
+            maxlength="13"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+        </div>
+        <button class="hero-search-btn" onclick="heroSearch()">조회</button>
+      </div>
+
+      <p class="hero-hint">※ 사업연도·상세 조건은 아래에서 설정할 수 있습니다</p>
+    </div>
+    <div class="hero-footer-note">
+      데이터 제공: <a href="https://www.data.go.kr" target="_blank"><strong>금융위원회 공공데이터포털</strong></a>
+    </div>
+  </section>
+
+  <!-- 검색 섹션 -->
+  <section class="search-section" id="search-section">
+    <div class="container">
+
+      <!-- API 탭 -->
+      <div class="api-tabs" id="apiTabs">
+        <button class="api-tab active" data-api="getSummFinaStat_V2">
+          <span class="tab-num">01</span>
+          <div>
+            <div class="tab-name">요약재무제표</div>
+            <div class="tab-path">/getSummFinaStat_V2</div>
+          </div>
+        </button>
+        <button class="api-tab" data-api="getBs_V2">
+          <span class="tab-num">02</span>
+          <div>
+            <div class="tab-name">재무상태표</div>
+            <div class="tab-path">/getBs_V2</div>
+          </div>
+        </button>
+        <button class="api-tab" data-api="getIncoStat_V2">
+          <span class="tab-num">03</span>
+          <div>
+            <div class="tab-name">손익계산서</div>
+            <div class="tab-path">/getIncoStat_V2</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- API 설명 -->
+      <div class="api-desc" id="apiDescBanner"></div>
+
+      <!-- 검색 카드 -->
+      <div class="search-card">
+        <div class="search-grid">
+
+          <div class="field-group">
+            <label class="field-label" for="crno">
+              법인등록번호
+              <span class="field-badge">13자리</span>
+            </label>
+            <input class="field-input" type="text" id="crno"
+              placeholder="예: 1101110006246" maxlength="13" inputmode="numeric" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="bizYear">
+              사업연도
+              <span class="field-badge">4자리</span>
+            </label>
+            <input class="field-input" type="text" id="bizYear"
+              placeholder="예: 2023" maxlength="4" inputmode="numeric" />
+          </div>
+
+          <div class="field-group" id="fnclDcdField">
+            <label class="field-label" for="fnclDcd">
+              재무제표 구분
+              <span class="field-badge optional">선택</span>
+            </label>
+            <select class="field-input" id="fnclDcd">
+              <option value="">전체</option>
+              <option value="1">연결재무제표</option>
+              <option value="2">별도재무제표</option>
+            </select>
+          </div>
+
+          <div class="field-group" id="acntIdField" style="display:none;">
+            <label class="field-label" for="acntId">
+              계정과목 ID
+              <span class="field-badge optional">선택</span>
+            </label>
+            <input class="field-input" type="text" id="acntId" placeholder="예: BS001" />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="numOfRows">페이지 크기</label>
+            <select class="field-input" id="numOfRows">
+              <option value="10">10건</option>
+              <option value="20" selected>20건</option>
+              <option value="50">50건</option>
+              <option value="100">100건</option>
+            </select>
+          </div>
+
+          <div class="field-group full btn-row">
+            <button class="btn-search" id="searchBtn" onclick="fetchData()">
+              데이터 조회
+            </button>
+            <button class="btn-reset" onclick="resetForm()">초기화</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 상태 -->
+      <div class="status-bar" id="statusBar" style="display:none;"></div>
+
+      <!-- 결과 -->
+      <div class="result-area" id="resultArea" style="display:none;">
+        <div class="result-header">
+          <div class="result-meta" id="resultMeta"></div>
+          <div class="result-actions">
+            <button class="btn-dl" onclick="downloadJSON()">↓ JSON</button>
+            <button class="btn-dl" onclick="downloadCSV()">↓ CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="tableWrap"></div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- API 안내 섹션 -->
+  <section class="about-section" id="about-section">
+    <div class="container">
+      <div class="section-eyebrow">API 상세 안내</div>
+      <h2 class="section-title">엔드포인트 명세</h2>
+
+      <div class="spec-list">
+
+        <div class="spec-card">
+          <div class="spec-no">01</div>
+          <div class="spec-body">
+            <div class="spec-head">
+              <h3 class="spec-name">요약재무제표 조회</h3>
+              <code class="spec-code">GET /getSummFinaStat_V2</code>
+            </div>
+            <p class="spec-desc">법인등록번호, 사업연도를 통해 재무제표구분, 매출금액, 영업이익, 총자산 등 핵심 재무지표를 조회합니다.</p>
+            <div class="param-list">
+              <div class="param-row"><span class="p-name">crno</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">법인등록번호 (13자리)</span></div>
+              <div class="param-row"><span class="p-name">bizYear</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">사업연도 (4자리)</span></div>
+              <div class="param-row"><span class="p-name">fnclDcd</span><span class="p-type">String</span><span class="p-opt">선택</span><span class="p-desc">재무제표구분 (1:연결, 2:별도)</span></div>
+            </div>
+            <div class="tag-row">
+              <span class="tag">fnclDcdNm</span><span class="tag">thstrmSaleAmt</span><span class="tag">thstrmBzopPft</span><span class="tag">thstrmTastAmt</span><span class="tag">thstrmNprofAmt</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-no">02</div>
+          <div class="spec-body">
+            <div class="spec-head">
+              <h3 class="spec-name">재무상태표 조회</h3>
+              <code class="spec-code">GET /getBs_V2</code>
+            </div>
+            <p class="spec-desc">법인등록번호, 사업연도를 통해 자산·부채·자본 계정과목별 당기·전기·전전기 금액을 조회합니다.</p>
+            <div class="param-list">
+              <div class="param-row"><span class="p-name">crno</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">법인등록번호 (13자리)</span></div>
+              <div class="param-row"><span class="p-name">bizYear</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">사업연도 (4자리)</span></div>
+              <div class="param-row"><span class="p-name">acntId</span><span class="p-type">String</span><span class="p-opt">선택</span><span class="p-desc">계정과목 ID</span></div>
+            </div>
+            <div class="tag-row">
+              <span class="tag">acitNm</span><span class="tag">thstrmAcitAmt</span><span class="tag">frmtrmAcitAmt</span><span class="tag">bfefrmtrmAcitAmt</span><span class="tag">fnclDcdNm</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spec-card">
+          <div class="spec-no">03</div>
+          <div class="spec-body">
+            <div class="spec-head">
+              <h3 class="spec-name">손익계산서 조회</h3>
+              <code class="spec-code">GET /getIncoStat_V2</code>
+            </div>
+            <p class="spec-desc">법인등록번호, 사업연도를 통해 매출·비용·이익 계정과목별 당분기·당기·전기 금액을 조회합니다.</p>
+            <div class="param-list">
+              <div class="param-row"><span class="p-name">crno</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">법인등록번호 (13자리)</span></div>
+              <div class="param-row"><span class="p-name">bizYear</span><span class="p-type">String</span><span class="p-req">필수</span><span class="p-desc">사업연도 (4자리)</span></div>
+              <div class="param-row"><span class="p-name">acntId</span><span class="p-type">String</span><span class="p-opt">선택</span><span class="p-desc">계정과목 ID</span></div>
+            </div>
+            <div class="tag-row">
+              <span class="tag">acitNm</span><span class="tag">thstrmQrtAcitAmt</span><span class="tag">thstrmAcitAmt</span><span class="tag">frmtrmAcitAmt</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="endpoint-box">
+        <div class="endpoint-label">Base Endpoint</div>
+        <div class="endpoint-url">https://apis.data.go.kr/1160100/service/GetFinaStatInfoService_V2</div>
+        <div class="endpoint-meta">일일 트래픽: 10,000건/엔드포인트 · 응답 형식: JSON + XML</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 푸터 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-logo">
+        <svg width="16" height="16" viewBox="0 0 22 22" fill="none">
+          <circle cx="11" cy="11" r="10" stroke="var(--accent)" stroke-width="1.5"/>
+          <path d="M6 14 L9 10 L12 12 L16 7" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        FinStat &nbsp;|&nbsp; 금융위원회 기업재무정보 조회 시스템
+      </div>
+      <div class="footer-right">
+        데이터 출처: <a href="https://www.data.go.kr" target="_blank">공공데이터포털</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
